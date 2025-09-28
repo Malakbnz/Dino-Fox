@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The dino and fox</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            background: #1a1a2e;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 800px;
+            height: 600px;
+            background: 
+                linear-gradient(to bottom, #87CEEB 0%, #87CEEB 60%, #90EE90 60%, #228B22 100%);
+            position: relative;
+            border: 4px solid #e94560;
+            overflow: hidden;
+            image-rendering: pixelated;
+        }
+
+        .player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            transition: none;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .player1 {
+            background: transparent;
+            border: none;
+        }
+
+        .player2 {
+            background: transparent;
+            border: none;
+        }
+
+        .platform {
+            position: absolute;
+            background: linear-gradient(to bottom, #4a4a4a, #2a2a2a, #1a1a1a);
+            border: 3px solid #666;
+            border-radius: 8px;
+            box-shadow: 
+                inset 0 2px 4px rgba(255,255,255,0.2),
+                inset 0 -2px 4px rgba(0,0,0,0.5),
+                0 4px 8px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .platform::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 10%;
+            right: 10%;
+            height: 4px;
+            background: linear-gradient(90deg, #888, #aaa, #888);
+            border-radius: 2px;
+        }
+
+        .platform::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 15%;
+            right: 15%;
+            height: 2px;
+            background: #333;
+            border-radius: 1px;
+        }
+
+        .gem {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #ffd700, #ffaa00);
+            border: 2px solid #ff8800;
+            border-radius: 50%;
+            animation: sparkle 2s ease-in-out infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(180deg); }
+        }
+
+        .exit {
+            position: absolute;
+            width: 80px;
+            height: 100px;
+            background: 
+                radial-gradient(ellipse at center, transparent 30%, #00ffff 35%, transparent 40%),
+                radial-gradient(ellipse at center, transparent 45%, #0088ff 50%, transparent 55%),
+                radial-gradient(ellipse at center, transparent 60%, #0044aa 65%, transparent 70%),
+                linear-gradient(45deg, #001122, #003366);
+            border: 4px solid #00aaff;
+            border-radius: 50%;
+            animation: portal 2s ease-in-out infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            overflow: hidden;
+        }
+
+        .exit::before {
+            content: '';
+            position: absolute;
+            width: 120%;
+            height: 120%;
+            background: conic-gradient(from 0deg, transparent, #00ffff, transparent, #0088ff, transparent);
+            animation: portalSpin 3s linear infinite;
+            z-index: -1;
+        }
+
+        .exit::after {
+            content: '🌟';
+            position: absolute;
+            font-size: 20px;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes portal {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 20px #00ffff,
+                    inset 0 0 20px rgba(0,255,255,0.3);
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 40px #00aaff, 
+                    0 0 60px #0088ff,
+                    inset 0 0 30px rgba(0,170,255,0.5);
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes portalSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 20;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 14px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 20;
+            text-align: right;
+        }
+
+        .level-complete, .game-complete {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 24px;
+            z-index: 30;
+            display: none;
+            border: 3px solid #e94560;
+        }
+
+        .button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            margin: 10px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: background 0.3s;
+        }
+
+        .button:hover {
+            background: #c73650;
+        }
+
+        .moving-platform {
+            animation: movePlatform 4s ease-in-out infinite;
+        }
+
+        @keyframes movePlatform {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(100px); }
+        }
+
+        @keyframes elevatorMove {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-150px); }
+        }
+
+        @keyframes pendulumSwing {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-80px) rotate(-15deg); }
+            75% { transform: translateX(80px) rotate(15deg); }
+        }
+
+        @keyframes bridgeMove {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-50px); }
+        }
+
+        @keyframes syncMove {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(50px); }
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 20;
+        }
+
+
+    <style>
+        .game-container {
+            /* Example container styling */
+            width: 800px;
+            height: 600px;
+            position: relative;
+            background-color: lightgray;
+        }
+
+        .player img {
+            width: 80px;  /* adjust size */
+            height: auto; /* keeps the aspect ratio */
+        }
+
+        .player {
+            position: absolute;
+        }
+
+        .player1 {
+            left: 50px;
+            top: 500px;
+        }
+
+        .player2 {
+            left: 150px;
+            top: 500px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="player player1" id="player1">
+            <img src="player1.jpg" alt="Player 1">
+        </div>
+
+        <div class="player player2" id="player2">
+            <img src="player2.jpg" alt="Player 2">
+        </div>
+    </div>
+</body>
+        
+        <div class="ui">
+            <div>Level: <span id="levelDisplay">1</span></div>
+            <div>Gems: <span id="gemsDisplay">0</span>/<span id="totalGems">0</span></div>
+        </div>
+        
+        <div class="controls">
+            <div>Player 1: WASD</div>
+            <div>Player 2: Arrow Keys</div>
+        </div>
+        
+        <div class="instructions">
+            Jump on your partner to reach higher platforms! Collect all gems to unlock the exit!
+        </div>
+        
+        <div class="level-complete" id="levelComplete">
+            <h2>Level Complete!</h2>
+            <p>Great teamwork! Moving to next level...</p>
+            <button class="button" onclick="nextLevel()">Continue</button>
+        </div>
+        
+        <div class="game-complete" id="gameComplete">
+            <h2> Congratulations! </h2>
+            <p>You've completed all levels together!</p>
+            <p>Perfect cooperation! </p>
+            <button class="button" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+
+
+        class CoopPlatformer {
+            constructor() {
+                this.gameContainer = document.getElementById('gameContainer');
+                this.player1 = document.getElementById('player1');
+                this.player2 = document.getElementById('player2');
+                this.levelDisplay = document.getElementById('levelDisplay');
+                this.gemsDisplay = document.getElementById('gemsDisplay');
+                this.totalGemsDisplay = document.getElementById('totalGems');
+                
+                this.currentLevel = 1;
+                this.maxLevels = 15;
+                this.gemsCollected = 0;
+                this.totalGems = 0;
+                
+                this.players = {
+                    1: {
+                        element: this.player1,
+                        x: 50,
+                        y: 500,
+                        vx: 0,
+                        vy: 0,
+                        onGround: false,
+                        onPlayer: false,
+                        keys: {
+                            left: 'KeyA',
+                            right: 'KeyD',
+                            up: 'KeyW',
+                            down: 'KeyS'
+                        }
+                    },
+                    2: {
+                        element: this.player2,
+                        x: 100,
+                        y: 500,
+                        vx: 0,
+                        vy: 0,
+                        onGround: false,
+                        onPlayer: false,
+                        keys: {
+                            left: 'ArrowLeft',
+                            right: 'ArrowRight',
+                            up: 'ArrowUp',
+                            down: 'ArrowDown'
+                        }
+                    }
+                };
+                
+                this.keysPressed = {};
+                this.platforms = [];
+                this.gems = [];
+                this.exit = null;
+                this.gameRunning = false;
+                
+                this.setupControls();
+                this.loadLevel(1);
+                this.startGame();
+            }
+            
+            setupControls() {
+                document.addEventListener('keydown', (e) => {
+                    this.keysPressed[e.code] = true;
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keysPressed[e.code] = false;
+                });
+            }
+            
+            loadLevel(level) {
+                this.clearLevel();
+                this.currentLevel = level;
+                this.gemsCollected = 0;
+                
+                // Reset player positions
+                this.players[1].x = 50;
+                this.players[1].y = 500;
+                this.players[2].x = 100;
+                this.players[2].y = 500;
+                
+                if (level === 1) {
+                    this.createLevel1();
+                } else if (level === 2) {
+                    this.createLevel2();
+                } else if (level === 3) {
+                    this.createLevel3();
+                } else if (level === 4) {
+                    this.createLevel4();
+                } else if (level === 5) {
+                    this.createLevel5();
+                } else if (level === 6) {
+                    this.createLevel6();
+                } else if (level === 7) {
+                    this.createLevel7();
+                } else if (level === 8) {
+                    this.createLevel8();
+                } else if (level === 9) {
+                    this.createLevel9();
+                } else if (level === 10) {
+                    this.createLevel10();
+                } else if (level === 11) {
+                    this.createLevel11();
+                } else if (level === 12) {
+                    this.createLevel12();
+                } else if (level === 13) {
+                    this.createLevel13();
+                } else if (level === 14) {
+                    this.createLevel14();
+                } else if (level === 15) {
+                    this.createLevel15();
+                }
+                
+                this.updateDisplay();
+            }
+            
+            createLevel1() {
+                // Ground platforms
+                this.createPlatform(0, 550, 300, 50);
+                this.createPlatform(400, 550, 400, 50);
+                
+                // Middle platforms
+                this.createPlatform(200, 450, 100, 20);
+                this.createPlatform(500, 400, 100, 20);
+                
+                // High platforms
+                this.createPlatform(100, 300, 80, 20);
+                this.createPlatform(600, 250, 80, 20);
+                
+                // Gems
+                this.createGem(250, 420);
+                this.createGem(550, 370);
+                this.createGem(140, 270);
+                this.createGem(640, 220);
+                
+                // Exit
+                this.createExit(700, 470);
+            }
+            
+    createLevel2() {
+    // Ground platforms (start area)
+    this.createPlatform(0, 550, 200, 50);    // Left start
+    this.createPlatform(300, 550, 200, 50);  // Middle
+    this.createPlatform(600, 550, 200, 50);  // Right
+
+    // First jump sequence
+    this.createPlatform(150, 450, 100, 20);  // Left mid
+    this.createPlatform(400, 450, 100, 20);  // Right mid
+
+    // Moving platform to reach middle-high
+    const movingPlatform = this.createPlatform(250, 350, 100, 20);
+    movingPlatform.classList.add('moving-platform');
+
+    // Mid-level stepping stones
+    this.createPlatform(100, 300, 70, 20);   // Left
+    this.createPlatform(350, 300, 70, 20);   // Middle
+    this.createPlatform(600, 300, 70, 20);   // Right
+
+    // Higher platforms (challenge)
+    this.createPlatform(200, 220, 80, 20);   // Left upper
+    this.createPlatform(450, 220, 80, 20);   // Right upper
+
+    // Top path leading to exit (reachable now)
+    this.createPlatform(300, 160, 100, 20);  // Step before exit
+    this.createPlatform(320, 120, 80, 20);   // Top platform for exit portal
+
+    // Gems placed along the path naturally
+    this.createGem(180, 420);
+    this.createGem(400, 420);
+    this.createGem(120, 280);
+    this.createGem(370, 280);
+    this.createGem(470, 200);
+    this.createGem(320, 140);
+
+    // Exit portal (reachable now)
+    this.createExit(350, 120);
+}
+
+
+
+            createLevel3() {
+                // Complex level requiring cooperation
+                this.createPlatform(0, 550, 150, 50);
+                this.createPlatform(650, 550, 150, 50);
+                
+                // Tower of platforms
+                this.createPlatform(200, 500, 60, 20);
+                this.createPlatform(300, 450, 60, 20);
+                this.createPlatform(400, 400, 60, 20);
+                this.createPlatform(500, 350, 60, 20);
+                
+                // High isolated platforms
+                this.createPlatform(100, 200, 80, 20);
+                this.createPlatform(600, 150, 80, 20);
+                
+                // Moving platforms
+                const moving1 = this.createPlatform(350, 250, 80, 20);
+                moving1.classList.add('moving-platform');
+                
+                // Gems
+                this.createGem(230, 470);
+                this.createGem(330, 420);
+                this.createGem(430, 370);
+                this.createGem(530, 320);
+                this.createGem(140, 170);
+                this.createGem(640, 120);
+                
+                // Exit
+                this.createExit(700, 470);
+            }
+            
+            createLevel4() {
+                // The Gauntlet - Multiple moving platforms and precise timing
+                this.createPlatform(0, 550, 120, 50);
+                this.createPlatform(680, 550, 120, 50);
+                
+                // Moving platform chain
+                const moving1 = this.createPlatform(150, 450, 80, 20);
+                moving1.classList.add('moving-platform');
+                moving1.style.animationDelay = '0s';
+                
+                const moving2 = this.createPlatform(300, 350, 80, 20);
+                moving2.classList.add('moving-platform');
+                moving2.style.animationDelay = '1s';
+                
+                const moving3 = this.createPlatform(450, 250, 80, 20);
+                moving3.classList.add('moving-platform');
+                moving3.style.animationDelay = '2s';
+                
+                // Static high platforms
+                this.createPlatform(50, 300, 60, 20);
+                this.createPlatform(600, 200, 100, 20);
+                
+                // Narrow platforms requiring precision
+                this.createPlatform(200, 150, 40, 15);
+                this.createPlatform(350, 100, 40, 15);
+                this.createPlatform(500, 150, 40, 15);
+                
+                // Gems in challenging positions
+                this.createGem(190, 420);
+                this.createGem(340, 320);
+                this.createGem(490, 220);
+                this.createGem(220, 120);
+                this.createGem(370, 70);
+                this.createGem(520, 120);
+                this.createGem(650, 170);
+                
+                // Exit at the end
+                this.createExit(720, 450);
+            }
+            
+            createLevel5() {
+                // The Maze - Complex navigation with dead ends
+                this.createPlatform(0, 550, 100, 50);
+                this.createPlatform(700, 550, 100, 50);
+                
+                // Maze structure
+                this.createPlatform(150, 500, 100, 20);
+                this.createPlatform(300, 450, 80, 20);
+                this.createPlatform(450, 500, 100, 20);
+                this.createPlatform(600, 450, 80, 20);
+                
+                // Upper maze level
+                this.createPlatform(100, 350, 80, 20);
+                this.createPlatform(250, 300, 60, 20);
+                this.createPlatform(380, 350, 80, 20);
+                this.createPlatform(520, 300, 60, 20);
+                this.createPlatform(650, 350, 80, 20);
+                
+                // Top level - very narrow platforms
+                this.createPlatform(50, 200, 50, 15);
+                this.createPlatform(150, 150, 40, 15);
+                this.createPlatform(250, 100, 50, 15);
+                this.createPlatform(350, 150, 40, 15);
+                this.createPlatform(450, 100, 50, 15);
+                this.createPlatform(550, 150, 40, 15);
+                this.createPlatform(650, 200, 50, 15);
+                
+                // Moving obstacles
+                const moving1 = this.createPlatform(200, 250, 60, 15);
+                moving1.classList.add('moving-platform');
+                moving1.style.animationDelay = '0s';
+                
+                const moving2 = this.createPlatform(400, 250, 60, 15);
+                moving2.classList.add('moving-platform');
+                moving2.style.animationDelay = '2s';
+                
+                // Gems scattered throughout maze
+                this.createGem(200, 470);
+                this.createGem(340, 420);
+                this.createGem(500, 470);
+                this.createGem(140, 320);
+                this.createGem(280, 270);
+                this.createGem(420, 320);
+                this.createGem(560, 270);
+                this.createGem(80, 170);
+                this.createGem(280, 70);
+                this.createGem(480, 70);
+                this.createGem(680, 170);
+                
+                // Exit requires reaching the top
+                this.createExit(350, 50);
+            }
+            
+            createLevel6() {
+                // The Final Challenge - Ultimate cooperation test
+                this.createPlatform(0, 550, 80, 50);
+                this.createPlatform(720, 550, 80, 50);
+                
+                // Starting challenge - one player must boost the other
+                this.createPlatform(120, 450, 60, 20);
+                this.createPlatform(220, 350, 60, 20);
+                
+                // Moving platform section with tight timing
+                const moving1 = this.createPlatform(320, 400, 60, 20);
+                moving1.classList.add('moving-platform');
+                moving1.style.animationDelay = '0s';
+                moving1.style.animationDuration = '3s';
+                
+                const moving2 = this.createPlatform(450, 300, 60, 20);
+                moving2.classList.add('moving-platform');
+                moving2.style.animationDelay = '1.5s';
+                moving2.style.animationDuration = '3s';
+                
+                const moving3 = this.createPlatform(580, 200, 60, 20);
+                moving3.classList.add('moving-platform');
+                moving3.style.animationDelay = '0.75s';
+                moving3.style.animationDuration = '3s';
+                
+                // Precision jumping section
+                this.createPlatform(100, 250, 40, 15);
+                this.createPlatform(180, 200, 35, 15);
+                this.createPlatform(260, 150, 40, 15);
+                this.createPlatform(340, 100, 35, 15);
+                this.createPlatform(420, 150, 40, 15);
+                this.createPlatform(500, 100, 35, 15);
+                this.createPlatform(580, 50, 40, 15);
+                
+                // Final cooperation challenge - separated platforms
+                this.createPlatform(50, 100, 50, 20);
+                this.createPlatform(650, 100, 50, 20);
+                
+                // Bridge that requires both players
+                this.createPlatform(350, 50, 100, 15);
+                
+                // Gems requiring perfect teamwork
+                this.createGem(150, 420);
+                this.createGem(250, 320);
+                this.createGem(350, 370);
+                this.createGem(480, 270);
+                this.createGem(610, 170);
+                this.createGem(120, 220);
+                this.createGem(200, 170);
+                this.createGem(280, 120);
+                this.createGem(360, 70);
+                this.createGem(440, 120);
+                this.createGem(520, 70);
+                this.createGem(600, 20);
+                this.createGem(80, 70);
+                this.createGem(680, 70);
+                this.createGem(400, 20);
+                
+                // Final exit requires both players on the bridge
+                this.createExit(375, -50);
+            }
+            
+            createLevel7() {
+                // The Elevator - Vertical challenge with moving platforms
+                this.createPlatform(0, 550, 100, 50);
+                this.createPlatform(700, 550, 100, 50);
+                
+                // Elevator shaft platforms
+                this.createPlatform(150, 500, 80, 20);
+                this.createPlatform(570, 500, 80, 20);
+                
+                // Moving elevators
+                const elevator1 = this.createPlatform(200, 400, 60, 20);
+                elevator1.style.animation = 'elevatorMove 4s ease-in-out infinite';
+                
+                const elevator2 = this.createPlatform(540, 350, 60, 20);
+                elevator2.style.animation = 'elevatorMove 4s ease-in-out infinite';
+                elevator2.style.animationDelay = '2s';
+                
+                // Central challenge area
+                this.createPlatform(300, 300, 200, 20);
+                this.createPlatform(350, 200, 100, 20);
+                this.createPlatform(375, 100, 50, 20);
+                
+                // Side platforms for cooperation
+                this.createPlatform(100, 200, 60, 20);
+                this.createPlatform(640, 200, 60, 20);
+                
+                // Narrow bridges
+                this.createPlatform(260, 150, 40, 15);
+                this.createPlatform(500, 150, 40, 15);
+                
+                // Gems in elevator shaft
+                this.createGem(230, 370);
+                this.createGem(570, 320);
+                this.createGem(350, 270);
+                this.createGem(400, 170);
+                this.createGem(400, 70);
+                this.createGem(130, 170);
+                this.createGem(670, 170);
+                this.createGem(280, 120);
+                this.createGem(520, 120);
+                
+                this.createExit(385, 20);
+            }
+            
+            createLevel8() {
+                // The Pendulum - Swinging platforms and timing
+                this.createPlatform(0, 550, 120, 50);
+                this.createPlatform(680, 550, 120, 50);
+                
+                // Swinging platform bases
+                this.createPlatform(200, 100, 20, 400);
+                this.createPlatform(580, 100, 20, 400);
+                
+                // Pendulum platforms (simulated with moving platforms)
+                const pendulum1 = this.createPlatform(150, 300, 80, 20);
+                pendulum1.style.animation = 'pendulumSwing 3s ease-in-out infinite';
+                
+                const pendulum2 = this.createPlatform(570, 250, 80, 20);
+                pendulum2.style.animation = 'pendulumSwing 3s ease-in-out infinite';
+                pendulum2.style.animationDelay = '1.5s';
+                
+                // Central stable platforms
+                this.createPlatform(350, 400, 100, 20);
+                this.createPlatform(300, 250, 200, 20);
+                this.createPlatform(375, 150, 50, 20);
+                
+                // Challenge platforms
+                this.createPlatform(100, 350, 60, 20);
+                this.createPlatform(640, 300, 60, 20);
+                this.createPlatform(50, 200, 40, 20);
+                this.createPlatform(710, 200, 40, 20);
+                
+                // Moving obstacles
+                const obstacle1 = this.createPlatform(320, 350, 60, 15);
+                obstacle1.style.animation = 'movePlatform 2s linear infinite';
+                
+                const obstacle2 = this.createPlatform(420, 200, 60, 15);
+                obstacle2.style.animation = 'movePlatform 2s linear infinite';
+                obstacle2.style.animationDelay = '1s';
+                
+                // Gems requiring precise timing
+                this.createGem(180, 270);
+                this.createGem(600, 220);
+                this.createGem(380, 370);
+                this.createGem(350, 220);
+                this.createGem(450, 220);
+                this.createGem(400, 120);
+                this.createGem(130, 320);
+                this.createGem(670, 270);
+                this.createGem(70, 170);
+                this.createGem(730, 170);
+                
+                this.createExit(385, 70);
+            }
+            
+            createLevel9() {
+                // The Spiral Tower - Ascending spiral with cooperation points
+                this.createPlatform(0, 550, 100, 50);
+                this.createPlatform(700, 550, 100, 50);
+                
+                // Spiral ascending platforms
+                this.createPlatform(150, 500, 80, 20);
+                this.createPlatform(570, 450, 80, 20);
+                this.createPlatform(200, 400, 80, 20);
+                this.createPlatform(520, 350, 80, 20);
+                this.createPlatform(250, 300, 80, 20);
+                this.createPlatform(470, 250, 80, 20);
+                this.createPlatform(300, 200, 80, 20);
+                this.createPlatform(420, 150, 80, 20);
+                this.createPlatform(350, 100, 80, 20);
+                this.createPlatform(370, 50, 60, 20);
+                
+                // Cooperation bridges (require both players)
+                this.createPlatform(100, 450, 50, 15);
+                this.createPlatform(650, 400, 50, 15);
+                this.createPlatform(120, 300, 50, 15);
+                this.createPlatform(630, 200, 50, 15);
+                
+                // Moving platforms for extra challenge
+                const moving1 = this.createPlatform(350, 350, 60, 15);
+                moving1.style.animation = 'movePlatform 3s ease-in-out infinite';
+                
+                const moving2 = this.createPlatform(400, 250, 60, 15);
+                moving2.style.animation = 'movePlatform 3s ease-in-out infinite';
+                moving2.style.animationDelay = '1.5s';
+                
+                // Narrow precision platforms
+                this.createPlatform(180, 350, 30, 15);
+                this.createPlatform(590, 300, 30, 15);
+                this.createPlatform(220, 250, 30, 15);
+                this.createPlatform(550, 200, 30, 15);
+                this.createPlatform(280, 150, 30, 15);
+                this.createPlatform(490, 100, 30, 15);
+                
+                // Gems throughout the spiral
+                this.createGem(190, 470);
+                this.createGem(610, 420);
+                this.createGem(240, 370);
+                this.createGem(560, 320);
+                this.createGem(290, 270);
+                this.createGem(510, 220);
+                this.createGem(340, 170);
+                this.createGem(460, 120);
+                this.createGem(390, 70);
+                this.createGem(400, 20);
+                this.createGem(125, 420);
+                this.createGem(675, 370);
+                this.createGem(145, 270);
+                this.createGem(655, 170);
+                
+                this.createExit(385, -30);
+            }
+            
+            createLevel10() {
+                // The Ultimate Challenge - Master level requiring perfect cooperation
+                this.createPlatform(0, 550, 80, 50);
+                this.createPlatform(720, 550, 80, 50);
+                
+                // Split path beginning - players must separate
+                this.createPlatform(120, 450, 60, 20);
+                this.createPlatform(620, 450, 60, 20);
+                
+                // Left path (Player 1)
+                this.createPlatform(80, 350, 50, 20);
+                this.createPlatform(40, 250, 40, 20);
+                this.createPlatform(100, 150, 60, 20);
+                this.createPlatform(50, 50, 50, 20);
+                
+                // Right path (Player 2)
+                this.createPlatform(670, 350, 50, 20);
+                this.createPlatform(720, 250, 40, 20);
+                this.createPlatform(640, 150, 60, 20);
+                this.createPlatform(700, 50, 50, 20);
+                
+                // Central cooperation zone - both players needed
+                this.createPlatform(200, 400, 80, 20);
+                this.createPlatform(520, 400, 80, 20);
+                
+                // Moving bridge that requires both players
+                const bridge1 = this.createPlatform(300, 350, 80, 15);
+                bridge1.style.animation = 'bridgeMove 4s ease-in-out infinite';
+                
+                const bridge2 = this.createPlatform(420, 350, 80, 15);
+                bridge2.style.animation = 'bridgeMove 4s ease-in-out infinite';
+                bridge2.style.animationDelay = '2s';
+                
+                // Central tower requiring teamwork
+                this.createPlatform(350, 300, 100, 20);
+                this.createPlatform(325, 250, 50, 15);
+                this.createPlatform(425, 250, 50, 15);
+                this.createPlatform(375, 200, 50, 15);
+                this.createPlatform(300, 150, 40, 15);
+                this.createPlatform(460, 150, 40, 15);
+                this.createPlatform(350, 100, 100, 15);
+                this.createPlatform(375, 50, 50, 15);
+                
+                // Synchronization platforms
+                const sync1 = this.createPlatform(250, 200, 60, 15);
+                sync1.style.animation = 'syncMove 2s ease-in-out infinite';
+                
+                const sync2 = this.createPlatform(490, 200, 60, 15);
+                sync2.style.animation = 'syncMove 2s ease-in-out infinite';
+                
+                // Final cooperation challenge
+                this.createPlatform(200, 100, 40, 15);
+                this.createPlatform(560, 100, 40, 15);
+                this.createPlatform(320, 25, 160, 15);
+                
+                // Gems requiring perfect teamwork
+                this.createGem(150, 420);
+                this.createGem(650, 420);
+                this.createGem(240, 370);
+                this.createGem(560, 370);
+                this.createGem(105, 320);
+                this.createGem(695, 320);
+                this.createGem(65, 220);
+                this.createGem(735, 220);
+                this.createGem(130, 120);
+                this.createGem(670, 120);
+                this.createGem(75, 20);
+                this.createGem(725, 20);
+                this.createGem(340, 370);
+                this.createGem(460, 370);
+                this.createGem(390, 270);
+                this.createGem(350, 220);
+                this.createGem(450, 220);
+                this.createGem(325, 120);
+                this.createGem(475, 120);
+                this.createGem(400, 70);
+                this.createGem(280, 170);
+                this.createGem(520, 170);
+                this.createGem(220, 70);
+                this.createGem(580, 70);
+                this.createGem(400, -5);
+                
+                // Victory portal at the very top
+                this.createExit(385, -50);
+            }
+            
+            createLevel11() {
+                // The Conveyor Belt Challenge - Moving platforms in sequence
+                this.createPlatform(0, 550, 100, 50);
+                this.createPlatform(700, 550, 100, 50);
+                
+                // Conveyor belt simulation with multiple moving platforms
+                const conveyor1 = this.createPlatform(120, 450, 80, 20);
+                conveyor1.style.animation = 'movePlatform 2s linear infinite';
+                conveyor1.style.animationDelay = '0s';
+                
+                const conveyor2 = this.createPlatform(250, 400, 80, 20);
+                conveyor2.style.animation = 'movePlatform 2s linear infinite';
+                conveyor2.style.animationDelay = '0.5s';
+                
+                const conveyor3 = this.createPlatform(380, 350, 80, 20);
+                conveyor3.style.animation = 'movePlatform 2s linear infinite';
+                conveyor3.style.animationDelay = '1s';
+                
+                const conveyor4 = this.createPlatform(510, 300, 80, 20);
+                conveyor4.style.animation = 'movePlatform 2s linear infinite';
+                conveyor4.style.animationDelay = '1.5s';
+                
+                // Static platforms for rest
+                this.createPlatform(150, 300, 60, 20);
+                this.createPlatform(450, 200, 60, 20);
+                this.createPlatform(300, 150, 100, 20);
+                
+                // Cooperation platforms
+                this.createPlatform(50, 200, 50, 20);
+                this.createPlatform(650, 250, 50, 20);
+                
+                // Final challenge area
+                this.createPlatform(350, 50, 100, 20);
+                
+                // Gems on moving and static platforms
+                this.createGem(160, 420);
+                this.createGem(290, 370);
+                this.createGem(420, 320);
+                this.createGem(550, 270);
+                this.createGem(180, 270);
+                this.createGem(480, 170);
+                this.createGem(350, 120);
+                this.createGem(75, 170);
+                this.createGem(675, 220);
+                this.createGem(400, 20);
+                
+                this.createExit(375, -30);
+            }
+            
+            createLevel12() {
+                // The Seesaw Challenge - Balance and timing
+                this.createPlatform(0, 550, 120, 50);
+                this.createPlatform(680, 550, 120, 50);
+                
+                // Seesaw platforms (simulated with alternating movement)
+                const seesaw1 = this.createPlatform(200, 400, 100, 20);
+                seesaw1.style.animation = 'bridgeMove 3s ease-in-out infinite';
+                
+                const seesaw2 = this.createPlatform(500, 350, 100, 20);
+                seesaw2.style.animation = 'bridgeMove 3s ease-in-out infinite';
+                seesaw2.style.animationDelay = '1.5s';
+                
+                // Central pivot points
+                this.createPlatform(240, 450, 20, 50);
+                this.createPlatform(540, 400, 20, 50);
+                
+                // High precision platforms
+                this.createPlatform(150, 250, 40, 15);
+                this.createPlatform(350, 200, 60, 15);
+                this.createPlatform(550, 250, 40, 15);
+                
+                // Moving obstacles
+                const obstacle1 = this.createPlatform(300, 300, 50, 15);
+                obstacle1.style.animation = 'movePlatform 2.5s ease-in-out infinite';
+                
+                const obstacle2 = this.createPlatform(450, 150, 50, 15);
+                obstacle2.style.animation = 'movePlatform 2.5s ease-in-out infinite';
+                obstacle2.style.animationDelay = '1.25s';
+                
+                // Cooperation required platforms
+                this.createPlatform(100, 150, 50, 20);
+                this.createPlatform(650, 200, 50, 20);
+                this.createPlatform(375, 100, 50, 20);
+                
+                // Final tower
+                this.createPlatform(350, 50, 100, 15);
+                
+                // Gems requiring balance and timing
+                this.createGem(250, 370);
+                this.createGem(550, 320);
+                this.createGem(170, 220);
+                this.createGem(380, 170);
+                this.createGem(570, 220);
+                this.createGem(330, 270);
+                this.createGem(470, 120);
+                this.createGem(125, 120);
+                this.createGem(675, 170);
+                this.createGem(400, 70);
+                
+                this.createExit(375, -10);
+            }
+            
+            createLevel13() {
+                // The Mirror Maze - Symmetrical challenges
+                this.createPlatform(0, 550, 100, 50);
+                this.createPlatform(700, 550, 100, 50);
+                
+                // Symmetrical platform layout
+                this.createPlatform(150, 450, 60, 20);
+                this.createPlatform(590, 450, 60, 20);
+                
+                this.createPlatform(100, 350, 50, 20);
+                this.createPlatform(650, 350, 50, 20);
+                
+                this.createPlatform(200, 300, 40, 20);
+                this.createPlatform(560, 300, 40, 20);
+                
+                this.createPlatform(80, 200, 60, 20);
+                this.createPlatform(660, 200, 60, 20);
+                
+                this.createPlatform(180, 150, 50, 20);
+                this.createPlatform(570, 150, 50, 20);
+                
+                // Central meeting point
+                this.createPlatform(350, 250, 100, 20);
+                this.createPlatform(300, 100, 200, 20);
+                
+                // Mirror moving platforms
+                const mirror1 = this.createPlatform(250, 400, 60, 15);
+                mirror1.style.animation = 'movePlatform 3s ease-in-out infinite';
+                
+                const mirror2 = this.createPlatform(490, 400, 60, 15);
+                mirror2.style.animation = 'movePlatform 3s ease-in-out infinite';
+                
+                // Synchronized elevators
+                const elevator1 = this.createPlatform(120, 250, 40, 15);
+                elevator1.style.animation = 'elevatorMove 4s ease-in-out infinite';
+                
+                const elevator2 = this.createPlatform(640, 250, 40, 15);
+                elevator2.style.animation = 'elevatorMove 4s ease-in-out infinite';
+                
+                // Final cooperation bridge
+                this.createPlatform(375, 50, 50, 15);
+                
+                // Symmetrical gem placement
+                this.createGem(180, 420);
+                this.createGem(620, 420);
+                this.createGem(125, 320);
+                this.createGem(675, 320);
+                this.createGem(220, 270);
+                this.createGem(580, 270);
+                this.createGem(105, 170);
+                this.createGem(695, 170);
+                this.createGem(205, 120);
+                this.createGem(595, 120);
+                this.createGem(280, 370);
+                this.createGem(520, 370);
+                this.createGem(400, 220);
+                this.createGem(350, 70);
+                this.createGem(450, 70);
+                this.createGem(400, 20);
+                
+                this.createExit(385, -10);
+            }
+            
+            createLevel14() {
+                // The Time Trial - Speed and precision under pressure
+                this.createPlatform(0, 550, 80, 50);
+                this.createPlatform(720, 550, 80, 50);
+                
+                // Fast moving platforms
+                const speed1 = this.createPlatform(120, 450, 60, 20);
+                speed1.style.animation = 'movePlatform 1.5s linear infinite';
+                
+                const speed2 = this.createPlatform(250, 350, 60, 20);
+                speed2.style.animation = 'movePlatform 1.5s linear infinite';
+                speed2.style.animationDelay = '0.5s';
+                
+                const speed3 = this.createPlatform(380, 250, 60, 20);
+                speed3.style.animation = 'movePlatform 1.5s linear infinite';
+                speed3.style.animationDelay = '1s';
+                
+                const speed4 = this.createPlatform(510, 350, 60, 20);
+                speed4.style.animation = 'movePlatform 1.5s linear infinite';
+                speed4.style.animationDelay = '0.75s';
+                
+                const speed5 = this.createPlatform(640, 450, 60, 20);
+                speed5.style.animation = 'movePlatform 1.5s linear infinite';
+                speed5.style.animationDelay = '0.25s';
+                
+                // Rapid elevators
+                const fastElevator1 = this.createPlatform(180, 200, 50, 15);
+                fastElevator1.style.animation = 'elevatorMove 2s ease-in-out infinite';
+                
+                const fastElevator2 = this.createPlatform(570, 200, 50, 15);
+                fastElevator2.style.animation = 'elevatorMove 2s ease-in-out infinite';
+                fastElevator2.style.animationDelay = '1s';
+                
+                // Quick pendulums
+                const pendulum1 = this.createPlatform(300, 150, 60, 15);
+                pendulum1.style.animation = 'pendulumSwing 2s ease-in-out infinite';
+                
+                const pendulum2 = this.createPlatform(500, 150, 60, 15);
+                pendulum2.style.animation = 'pendulumSwing 2s ease-in-out infinite';
+                pendulum2.style.animationDelay = '1s';
+                
+                // Static safe zones
+                this.createPlatform(50, 300, 40, 20);
+                this.createPlatform(710, 300, 40, 20);
+                this.createPlatform(350, 400, 100, 20);
+                
+                // Final sprint platforms
+                this.createPlatform(200, 100, 50, 15);
+                this.createPlatform(300, 80, 50, 15);
+                this.createPlatform(400, 60, 50, 15);
+                this.createPlatform(500, 80, 50, 15);
+                this.createPlatform(600, 100, 50, 15);
+                
+                // Victory platform
+                this.createPlatform(375, 30, 50, 15);
+                
+                // Gems requiring split-second timing
+                this.createGem(150, 420);
+                this.createGem(280, 320);
+                this.createGem(410, 220);
+                this.createGem(540, 320);
+                this.createGem(670, 420);
+                this.createGem(205, 170);
+                this.createGem(595, 170);
+                this.createGem(330, 120);
+                this.createGem(530, 120);
+                this.createGem(75, 270);
+                this.createGem(725, 270);
+                this.createGem(400, 370);
+                this.createGem(225, 70);
+                this.createGem(325, 50);
+                this.createGem(425, 30);
+                this.createGem(525, 50);
+                this.createGem(625, 70);
+                this.createGem(400, 0);
+                
+                this.createExit(385, -20);
+            }
+            
+            createLevel15() {
+                // The Grand Finale - Ultimate cooperation masterpiece
+                this.createPlatform(0, 550, 60, 50);
+                this.createPlatform(740, 550, 60, 50);
+                
+                // Split starting paths
+                this.createPlatform(80, 450, 50, 20);
+                this.createPlatform(670, 450, 50, 20);
+                
+                // Complex left path
+                this.createPlatform(40, 350, 40, 20);
+                const leftElevator = this.createPlatform(100, 250, 40, 15);
+                leftElevator.style.animation = 'elevatorMove 5s ease-in-out infinite';
+                
+                this.createPlatform(20, 150, 60, 20);
+                this.createPlatform(120, 100, 40, 15);
+                
+                // Complex right path
+                this.createPlatform(710, 350, 40, 20);
+                const rightElevator = this.createPlatform(660, 250, 40, 15);
+                rightElevator.style.animation = 'elevatorMove 5s ease-in-out infinite';
+                rightElevator.style.animationDelay = '2.5s';
+                
+                this.createPlatform(720, 150, 60, 20);
+                this.createPlatform(640, 100, 40, 15);
+                
+                // Central cooperation zone
+                this.createPlatform(200, 400, 80, 20);
+                this.createPlatform(520, 400, 80, 20);
+                
+                // Multi-stage moving bridge system
+                const bridge1 = this.createPlatform(300, 350, 60, 15);
+                bridge1.style.animation = 'bridgeMove 6s ease-in-out infinite';
+                
+                const bridge2 = this.createPlatform(440, 350, 60, 15);
+                bridge2.style.animation = 'bridgeMove 6s ease-in-out infinite';
+                bridge2.style.animationDelay = '2s';
+                
+                const bridge3 = this.createPlatform(370, 300, 60, 15);
+                bridge3.style.animation = 'bridgeMove 6s ease-in-out infinite';
+                bridge3.style.animationDelay = '4s';
+                
+                // Central tower with multiple cooperation points
+                this.createPlatform(350, 250, 100, 20);
+                
+                // Synchronized platforms requiring perfect timing
+                const sync1 = this.createPlatform(250, 200, 50, 15);
+                sync1.style.animation = 'syncMove 3s ease-in-out infinite';
+                
+                const sync2 = this.createPlatform(500, 200, 50, 15);
+                sync2.style.animation = 'syncMove 3s ease-in-out infinite';
+                
+                const sync3 = this.createPlatform(375, 150, 50, 15);
+                sync3.style.animation = 'syncMove 3s ease-in-out infinite';
+                sync3.style.animationDelay = '1.5s';
+                
+                // Final pendulum challenge
+                const finalPendulum1 = this.createPlatform(200, 100, 60, 15);
+                finalPendulum1.style.animation = 'pendulumSwing 4s ease-in-out infinite';
+                
+                const finalPendulum2 = this.createPlatform(540, 100, 60, 15);
+                finalPendulum2.style.animation = 'pendulumSwing 4s ease-in-out infinite';
+                finalPendulum2.style.animationDelay = '2s';
+                
+                // Ultimate cooperation platform
+                this.createPlatform(300, 50, 200, 15);
+                
+                // Victory spire
+                this.createPlatform(350, 20, 100, 15);
+                this.createPlatform(375, -10, 50, 15);
+                
+                // Epic gem collection requiring mastery of all mechanics
+                this.createGem(105, 420);
+                this.createGem(695, 420);
+                this.createGem(65, 320);
+                this.createGem(735, 320);
+                this.createGem(125, 220);
+                this.createGem(675, 220);
+                this.createGem(50, 120);
+                this.createGem(750, 120);
+                this.createGem(145, 70);
+                this.createGem(655, 70);
+                this.createGem(240, 370);
+                this.createGem(560, 370);
+                this.createGem(330, 320);
+                this.createGem(470, 320);
+                this.createGem(400, 320);
+                this.createGem(400, 220);
+                this.createGem(275, 170);
+                this.createGem(525, 170);
+                this.createGem(400, 120);
+                this.createGem(230, 70);
+                this.createGem(570, 70);
+                this.createGem(350, 20);
+                this.createGem(450, 20);
+                this.createGem(325, -10);
+                this.createGem(475, -10);
+                this.createGem(400, -10);
+                
+                // The ultimate victory portal
+                this.createExit(385, -60);
+            }
+            
+            createPlatform(x, y, width, height) {
+                const platform = document.createElement('div');
+                platform.className = 'platform';
+                platform.style.left = `${x}px`;
+                platform.style.top = `${y}px`;
+                platform.style.width = `${width}px`;
+                platform.style.height = `${height}px`;
+                this.gameContainer.appendChild(platform);
+                this.platforms.push({
+                    element: platform,
+                    x: x,
+                    y: y,
+                    width: width,
+                    height: height
+                });
+                return platform;
+            }
+            
+            createGem(x, y) {
+                const gem = document.createElement('div');
+                gem.className = 'gem';
+                gem.innerHTML = '💎';
+                gem.style.left = `${x}px`;
+                gem.style.top = `${y}px`;
+                this.gameContainer.appendChild(gem);
+                this.gems.push({
+                    element: gem,
+                    x: x,
+                    y: y,
+                    collected: false
+                });
+                this.totalGems++;
+            }
+            
+            createExit(x, y) {
+                const exit = document.createElement('div');
+                exit.className = 'exit';
+                exit.style.left = `${x}px`;
+                exit.style.top = `${y}px`;
+                this.gameContainer.appendChild(exit);
+                this.exit = {
+                    element: exit,
+                    x: x,
+                    y: y,
+                    width: 80,
+                    height: 100
+                };
+            }
+            
+            clearLevel() {
+                // Remove all platforms, gems, and exit
+                document.querySelectorAll('.platform, .gem, .exit').forEach(el => el.remove());
+                this.platforms = [];
+                this.gems = [];
+                this.exit = null;
+                this.totalGems = 0;
+            }
+            
+            startGame() {
+                this.gameRunning = true;
+                this.gameLoop();
+            }
+            
+            handleInput() {
+                Object.keys(this.players).forEach(playerId => {
+                    const player = this.players[playerId];
+                    const speed = 5;
+                    const jumpPower = 15;
+                    
+                    // Horizontal movement
+                    if (this.keysPressed[player.keys.left]) {
+                        player.vx = -speed;
+                    } else if (this.keysPressed[player.keys.right]) {
+                        player.vx = speed;
+                    } else {
+                        player.vx *= 0.8; // Friction
+                    }
+                    
+                    // Jumping
+                    if (this.keysPressed[player.keys.up] && (player.onGround || player.onPlayer)) {
+                        player.vy = -jumpPower;
+                        player.onGround = false;
+                        player.onPlayer = false;
+                    }
+                });
+            }
+            
+            updatePhysics() {
+                Object.keys(this.players).forEach(playerId => {
+                    const player = this.players[playerId];
+                    const gravity = 0.8;
+                    
+                    // Apply gravity
+                    player.vy += gravity;
+                    
+                    // Update position
+                    player.x += player.vx;
+                    player.y += player.vy;
+                    
+                    // Boundary checking
+                    if (player.x < 0) player.x = 0;
+                    if (player.x > 760) player.x = 760;
+                    if (player.y > 600) {
+                        player.y = 500;
+                        player.vy = 0;
+                        player.onGround = true;
+                    }
+                    
+                    player.onGround = false;
+                    player.onPlayer = false;
+                });
+            }
+            
+            checkCollisions() {
+                // Platform collisions
+                Object.keys(this.players).forEach(playerId => {
+                    const player = this.players[playerId];
+                    
+                    this.platforms.forEach(platform => {
+                        // Get platform position (handle moving platforms)
+                        const rect = platform.element.getBoundingClientRect();
+                        const containerRect = this.gameContainer.getBoundingClientRect();
+                        const platformX = rect.left - containerRect.left;
+                        const platformY = rect.top - containerRect.top;
+                        
+                        if (player.x + 40 > platformX && 
+                            player.x < platformX + platform.width &&
+                            player.y + 40 > platformY && 
+                            player.y < platformY + platform.height) {
+                            
+                            // Landing on top
+                            if (player.vy > 0 && player.y < platformY) {
+                                player.y = platformY - 40;
+                                player.vy = 0;
+                                player.onGround = true;
+                            }
+                            // Hitting from below
+                            else if (player.vy < 0 && player.y > platformY) {
+                                player.y = platformY + platform.height;
+                                player.vy = 0;
+                            }
+                            // Side collisions
+                            else if (player.vx > 0) {
+                                player.x = platformX - 40;
+                                player.vx = 0;
+                            } else if (player.vx < 0) {
+                                player.x = platformX + platform.width;
+                                player.vx = 0;
+                            }
+                        }
+                    });
+                });
+                
+                // Player-to-player collisions (jumping on each other)
+                const p1 = this.players[1];
+                const p2 = this.players[2];
+                
+                if (Math.abs(p1.x - p2.x) < 40 && Math.abs(p1.y - p2.y) < 40) {
+                    // Player 1 on Player 2
+                    if (p1.y < p2.y && p1.vy > 0) {
+                        p1.y = p2.y - 40;
+                        p1.vy = 0;
+                        p1.onPlayer = true;
+                    }
+                    // Player 2 on Player 1
+                    else if (p2.y < p1.y && p2.vy > 0) {
+                        p2.y = p1.y - 40;
+                        p2.vy = 0;
+                        p2.onPlayer = true;
+                    }
+                }
+            }
+            
+            checkGemCollection() {
+                Object.keys(this.players).forEach(playerId => {
+                    const player = this.players[playerId];
+                    
+                    this.gems.forEach(gem => {
+                        if (!gem.collected &&
+                            Math.abs(player.x - gem.x) < 30 &&
+                            Math.abs(player.y - gem.y) < 30) {
+                            gem.collected = true;
+                            gem.element.style.display = 'none';
+                            this.gemsCollected++;
+                        }
+                    });
+                });
+            }
+            
+            checkLevelComplete() {
+                if (this.gemsCollected >= this.totalGems) {
+                    // Check if both players are at exit
+                    const p1 = this.players[1];
+                    const p2 = this.players[2];
+                    
+                    // More generous exit detection
+                    const p1AtExit = Math.abs(p1.x + 20 - (this.exit.x + 40)) < 60 && 
+                                     Math.abs(p1.y + 20 - (this.exit.y + 50)) < 70;
+                    const p2AtExit = Math.abs(p2.x + 20 - (this.exit.x + 40)) < 60 && 
+                                     Math.abs(p2.y + 20 - (this.exit.y + 50)) < 70;
+                    
+                    if (p1AtExit && p2AtExit) {
+                        this.completeLevel();
+                    }
+                }
+            }
+            
+            updateDisplay() {
+                this.levelDisplay.textContent = this.currentLevel;
+                this.gemsDisplay.textContent = this.gemsCollected;
+                this.totalGemsDisplay.textContent = this.totalGems;
+                
+                // Update player positions
+                Object.keys(this.players).forEach(playerId => {
+                    const player = this.players[playerId];
+                    player.element.style.left = `${player.x}px`;
+                    player.element.style.top = `${player.y}px`;
+                });
+            }
+            
+            gameLoop() {
+                if (!this.gameRunning) return;
+                
+                this.handleInput();
+                this.updatePhysics();
+                this.checkCollisions();
+                this.checkGemCollection();
+                this.checkLevelComplete();
+                this.updateDisplay();
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            completeLevel() {
+                this.gameRunning = false;
+                
+                if (this.currentLevel >= this.maxLevels) {
+                    document.getElementById('gameComplete').style.display = 'block';
+                } else {
+                    document.getElementById('levelComplete').style.display = 'block';
+                }
+            }
+            
+            nextLevel() {
+                document.getElementById('levelComplete').style.display = 'none';
+                this.loadLevel(this.currentLevel + 1);
+                this.startGame();
+            }
+            
+            restart() {
+                this.gameRunning = false;
+                document.getElementById('levelComplete').style.display = 'none';
+                document.getElementById('gameComplete').style.display = 'none';
+                this.loadLevel(1);
+                this.startGame();
+            }
+        }
+        
+        let game = null;
+        
+        // Start game automatically on page load
+        window.onload = function() {
+            game = new CoopPlatformer();
+        };
+        
+        function nextLevel() {
+            if (game) game.nextLevel();
+        }
+        
+        function restartGame() {
+            if (game) game.restart();
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9862e2f5c5442f8f',t:'MTc1OTA1ODc5NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
